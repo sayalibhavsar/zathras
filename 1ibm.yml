@@ -1,0 +1,14 @@
+global:
+  ssh_key_file: '/home/sbhavsar/.ssh/ibmcloud_sub_cpt'
+  cloud_os_id: 'r006-b3be8f71-7c11-4613-903c-c792049fd189'
+  terminate_cloud: 1
+  os_vendor: 'rhel'
+  system_type: 'ibm'
+  java_version: '21'
+  test_user: 'cloud-user'
+  ibm_vpc_name: 'zathras-shared-vpc'
+systems:
+  system1:
+    results_prefix: 'ibm_rhel10.4_daily'
+    tests: 'streams'
+    host_config: 'bx2-16x64'
