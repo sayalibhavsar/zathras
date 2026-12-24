@@ -91,6 +91,39 @@ data "ibm_is_ssh_key" "ssh_key" {
   name = var.ssh_key_name
 }
 
+# User data script to configure repositories on RHEL systems
+# Note: passed as plain text; IBM Terraform provider handles base64 encoding
+locals {
+  user_data_script = <<-EOF
+#!/bin/bash
+
+if [ -f /etc/os-release ]; then
+  . /etc/os-release
+
+  # For RHEL 10.x systems, configure repositories if none exist
+  if [[ "$ID" == "rhel" ]] && [[ "$VERSION_ID" =~ ^10 ]]; then
+    if [ ! -f /etc/yum.repos.d/rhel-10-baseos.repo ]; then
+      mkdir -p /etc/yum.repos.d
+      cat > /etc/yum.repos.d/rhel-10-baseos.repo <<'REPO'
+[rhel-10-baseos]
+name = RHEL 10 - BaseOS
+baseurl = https://cdn.redhat.com/content/public/rhel/rhel-10/$releasever/x86_64/baseos/os
+enabled = 1
+gpgcheck = 0
+
+[rhel-10-appstream]
+name = RHEL 10 - AppStream
+baseurl = https://cdn.redhat.com/content/public/rhel/rhel-10/$releasever/x86_64/appstream/os
+enabled = 1
+gpgcheck = 0
+REPO
+      dnf makecache 2>/dev/null || yum makecache 2>/dev/null || true
+    fi
+  fi
+fi
+EOF
+}
+
 # Create instances
 resource "ibm_is_instance" "instance" {
   count          = var.vm_count
@@ -101,6 +134,7 @@ resource "ibm_is_instance" "instance" {
   image          = var.image_name
   keys           = [data.ibm_is_ssh_key.ssh_key.id]
   resource_group = data.ibm_resource_group.resource_group.id
+  user_data      = local.user_data_script
 
   primary_network_interface {
     name            = "eth0"
